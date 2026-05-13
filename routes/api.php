@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\FranchiseController;
@@ -8,18 +8,6 @@ use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\ReportsController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-// use App\Http\Controllers\{
-//     AuthController,
-//     FranchiseController,
-//     EmployeeController,
-//     InventoryController,
-//     ExpenseController,
-//     AttendanceController,
-//     ReportsController,
-//     SalaryController,
-//     DailySalesController
-// };
-
 
 Route::get('/user', function (Request $request) {
     return $request->user();

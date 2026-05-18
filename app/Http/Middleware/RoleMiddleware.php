@@ -10,7 +10,7 @@ class RoleMiddleware
     public function handle($request, Closure $next, ...$roles)
     {
         if (!in_array(auth()->user()?->role, $roles)) {
-            return response()->json(['message' => 'Forbidden: insufficient permissions'], 403);
+            return response()->json(['message' => 'Forbidden: Insufficient Permissions'], 403);
         }
         return $next($request);
     }

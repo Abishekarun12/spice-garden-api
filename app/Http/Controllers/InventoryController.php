@@ -33,6 +33,85 @@ class InventoryController extends Controller
         return response()->json($items);
     }
 
+    public function store(Request $request)
+    {
+        $user = auth()->user();
+
+        $data = $request->validate([
+            'name'            => 'required|string|max:255',
+            'sku'             => 'sometimes|string|max:100|unique:inventory_items,sku',
+            'category'        => 'nullable|string|max:100',
+            'unit'            => 'required|string|max:50',
+            'current_stock'   => 'required|numeric|min:0',
+            'min_stock_level' => 'required|numeric|min:0',
+            'unit_cost'       => 'required|numeric|min:0',
+            'franchise_id'    => 'nullable|exists:franchises,id',
+        ]);
+
+        // Restrict franchise for non-super admin
+        if (!$user->isSuperAdmin()) {
+            $data['franchise_id'] = $user->franchise_id;
+        }
+
+        $data['last_updated'] = now();
+
+        $item = InventoryItem::create($data);
+
+        // Log initial stock entry
+        if ($data['current_stock'] > 0) {
+            StockMovement::create([
+                'inventory_item_id' => $item->id,
+                'type'              => 'purchase',
+                'quantity'          => $data['current_stock'],
+                'unit_cost'         => $data['unit_cost'],
+                'notes'             => 'Initial stock entry',
+                'recorded_by'       => auth()->id(),
+            ]);
+        }
+
+        return response()->json([
+            'message' => 'Inventory item created successfully',
+            'item'    => $item
+        ], 201);
+    }
+
+    public function update(Request $request, $id)
+    {
+        $user = auth()->user();
+
+        $item = InventoryItem::findOrFail($id);
+
+        // Restrict access for franchise users
+        if (!$user->isSuperAdmin() && $item->franchise_id != $user->franchise_id) {
+            return response()->json([
+                'message' => 'Unauthorized'
+            ], 403);
+        }
+
+        $data = $request->validate([
+            'name'            => 'sometimes|string|max:255',
+            'sku'             => 'sometimes|string|max:100|unique:inventory_items,sku,' . $id,
+            'category'        => 'nullable|string|max:100',
+            'unit'            => 'sometimes|string|max:50',
+            'min_stock_level' => 'sometimes|numeric|min:0',
+            'unit_cost'       => 'sometimes|numeric|min:0',
+            'franchise_id'    => 'nullable|exists:franchises,id',
+        ]);
+
+        if (!$user->isSuperAdmin()) {
+            unset($data['franchise_id']);
+        }
+
+        $data['last_updated'] = now();
+
+        $item->update($data);
+
+        return response()->json([
+            'message' => 'Inventory item updated successfully',
+            'item'    => $item->fresh()
+        ]);
+    }
+
     public function updateStock(Request $request, $id)
     {
         $data = $request->validate([

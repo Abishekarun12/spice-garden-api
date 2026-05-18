@@ -11,23 +11,36 @@ class AttendanceController extends Controller
 {
     public function index(Request $request)
     {
-        $user  = auth()->user();
-        $query = Attendance::with(['employee.user', 'franchise']);
+        $user = auth()->user();
 
+        $query = Attendance::with([
+            'employee.user',
+            'franchise'
+        ]);
+
+        // Role-based filtering
         if ($user->isEmployee()) {
             $query->where('employee_id', $user->employee->id);
         } elseif (!$user->isSuperAdmin()) {
             $query->where('franchise_id', $user->franchise_id);
         }
 
-        if ($request->month && $request->year) {
-            $query->whereMonth('date', $request->month)->whereYear('date', $request->year);
+        // Month / Year filter
+        if ($request->filled('month') && $request->filled('year')) {
+            $query->whereMonth('date', $request->month)
+                ->whereYear('date', $request->year);
         }
-        if ($request->employee_id) {
+
+        // Employee filter
+        if ($request->filled('employee_id')) {
             $query->where('employee_id', $request->employee_id);
         }
 
-        return response()->json($query->orderByDesc('date')->paginate(50));
+        $attendance = $query
+            ->orderByDesc('date')
+            ->get();
+
+        return response()->json($attendance);
     }
 
     public function mark(Request $request)

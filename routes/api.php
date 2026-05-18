@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\FranchiseController;
+use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\ReportsController;
 use Illuminate\Http\Request;
@@ -29,9 +30,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('franchises/{id}/dashboard', [FranchiseController::class, 'dashboard']);
 
     // ── Employees ───────────────────────────────────────────────────────────
-    // Route::apiResource('employees', EmployeeController::class);
-    // Route::post('employees/{id}/activate',   [EmployeeController::class, 'activate']);
-    // Route::post('employees/{id}/deactivate', [EmployeeController::class, 'deactivate']);
+    Route::apiResource('employees', EmployeeController::class);
+    Route::post('employees/{id}/activate',   [EmployeeController::class, 'activate']);
+    Route::post('employees/{id}/deactivate', [EmployeeController::class, 'deactivate']);
 
     // ── Attendance ──────────────────────────────────────────────────────────
     Route::get('attendance',              [AttendanceController::class, 'index']);

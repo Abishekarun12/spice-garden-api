@@ -51,10 +51,10 @@ class Franchise extends Model
         return $this->hasMany(Expense::class);
     }
 
-    public function dailySales()
-    {
-        return $this->hasMany(DailySale::class);
-    }
+    // public function dailySales()
+    // {
+    //     return $this->hasMany(DailySale::class);
+    // }
 
     public function attendances()
     {
@@ -67,13 +67,13 @@ class Franchise extends Model
     }
 
     // ── Computed Attributes ───────────────────────────────────────────────────
-    public function getMonthlyRevenueAttribute(): float
-    {
-        return $this->dailySales()
-            ->whereMonth('sale_date', now()->month)
-            ->whereYear('sale_date', now()->year)
-            ->sum('total_sales');
-    }
+    // public function getMonthlyRevenueAttribute(): float
+    // {
+    //     return $this->dailySales()
+    //         ->whereMonth('sale_date', now()->month)
+    //         ->whereYear('sale_date', now()->year)
+    //         ->sum('total_sales');
+    // }
 
     public function getMonthlyExpensesAttribute(): float
     {

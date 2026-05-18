@@ -18,7 +18,7 @@ class AuthController extends Controller
             'email'    => 'required|email',
             'password' => 'required|string|min:6',
         ]);
-
+        // dd($request->all());
         $user = User::where('email', $request->email)->first();
 
         if (! $user || ! Hash::check($request->password, $user->password)) {

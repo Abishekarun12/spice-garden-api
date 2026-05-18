@@ -29,9 +29,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('franchises/{id}/dashboard', [FranchiseController::class, 'dashboard']);
 
     // ── Employees ───────────────────────────────────────────────────────────
-    Route::apiResource('employees', EmployeeController::class);
-    Route::post('employees/{id}/activate',   [EmployeeController::class, 'activate']);
-    Route::post('employees/{id}/deactivate', [EmployeeController::class, 'deactivate']);
+    // Route::apiResource('employees', EmployeeController::class);
+    // Route::post('employees/{id}/activate',   [EmployeeController::class, 'activate']);
+    // Route::post('employees/{id}/deactivate', [EmployeeController::class, 'deactivate']);
 
     // ── Attendance ──────────────────────────────────────────────────────────
     Route::get('attendance',              [AttendanceController::class, 'index']);
@@ -51,14 +51,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('expenses/{id}/reject',  [ExpenseController::class, 'reject']);
 
     // ── Salary ──────────────────────────────────────────────────────────────
-    Route::get('salaries',              [SalaryController::class, 'index']);
-    Route::post('salaries/disburse',    [SalaryController::class, 'disburse']);
-    Route::post('salaries/bulk-pay',    [SalaryController::class, 'bulkPay']);
-    Route::get('salaries/report/{m}/{y}', [SalaryController::class, 'report']);
+    // Route::get('salaries',              [SalaryController::class, 'index']);
+    // Route::post('salaries/disburse',    [SalaryController::class, 'disburse']);
+    // Route::post('salaries/bulk-pay',    [SalaryController::class, 'bulkPay']);
+    // Route::get('salaries/report/{m}/{y}', [SalaryController::class, 'report']);
 
     // ── Daily Sales ─────────────────────────────────────────────────────────
-    Route::apiResource('sales', DailySalesController::class);
-    Route::get('sales/summary/monthly', [DailySalesController::class, 'monthlySummary']);
+    // Route::apiResource('sales', DailySalesController::class);
+    // Route::get('sales/summary/monthly', [DailySalesController::class, 'monthlySummary']);
 
     // ── Reports ─────────────────────────────────────────────────────────────
     Route::prefix('reports')->group(function () {
@@ -72,8 +72,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // ── Super Admin only ────────────────────────────────────────────────────
     Route::middleware('role:super_admin')->group(function () {
-        Route::get('admin/overview',      [AdminController::class, 'overview']);
-        Route::get('admin/network-stats', [AdminController::class, 'networkStats']);
-        Route::post('admin/create-user',  [AdminController::class, 'createUser']);
+        // Route::get('admin/overview',      [AdminController::class, 'overview']);
+        // Route::get('admin/network-stats', [AdminController::class, 'networkStats']);
+        // Route::post('admin/create-user',  [AdminController::class, 'createUser']);
     });
 });

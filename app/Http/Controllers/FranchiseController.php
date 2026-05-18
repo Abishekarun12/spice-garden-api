@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\FranchiseResource;
 use App\Models\Franchise;
 use Illuminate\Http\Request;
 
@@ -14,29 +15,16 @@ class FranchiseController extends Controller
 
         $query = Franchise::with(['manager', 'employees']);
 
-        // Franchise managers only see their own franchise
         if ($user->isFranchiseManager() || $user->isManager()) {
             $query->where('id', $user->franchise_id);
         }
 
-        return response()->json($query->get()->map(function ($f) {
-            return [
-                'id'               => $f->id,
-                'name'             => $f->name,
-                'city'             => $f->city,
-                'manager'          => $f->manager?->name,
-                'status'           => $f->status,
-                'monthly_revenue'  => $f->monthly_revenue,
-                'monthly_expenses' => $f->monthly_expenses,
-                'net_profit'       => $f->monthly_revenue - $f->monthly_expenses,
-                'employee_count'   => $f->employees->count(),
-            ];
-        }));
+        return FranchiseResource::collection($query->get());
     }
 
     public function store(Request $request)
     {
-        $this->authorize('super_admin');
+        // $this->authorize('super_admin');
 
         $data = $request->validate([
             'name'       => 'required|string|max:255',

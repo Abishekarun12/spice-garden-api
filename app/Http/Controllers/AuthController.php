@@ -7,6 +7,7 @@ use App\Models\Employee;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -64,6 +65,21 @@ class AuthController extends Controller
         ]);
     }
 
+    // ── GET /api/users (super admin only — e.g. picking a franchise manager) ──
+    public function index(Request $request)
+    {
+        $data = $request->validate([
+            'role' => ['nullable', Rule::in(User::ROLES)],
+        ]);
+
+        $users = User::query()
+            ->when($data['role'] ?? null, fn ($q, $role) => $q->where('role', $role))
+            ->orderBy('name')
+            ->get(['id', 'name', 'email', 'role', 'franchise_id', 'status']);
+
+        return response()->json($users);
+    }
+
     // ── POST /api/register (super admin creates users) ─────────────────────
     public function register(Request $request)
     {
@@ -76,7 +92,7 @@ class AuthController extends Controller
             'name'         => 'required|string|max:255',
             'email'        => 'required|email|unique:users,email',
             'password'     => 'required|string|min:8|confirmed',
-            'role'         => 'required|in:super_admin,franchise_manager,manager,employee',
+            'role'         => ['required', Rule::in(User::ROLES)],
             'franchise_id' => 'nullable|exists:franchises,id',
             'phone'        => 'nullable|string|max:20',
         ]);
@@ -90,9 +106,10 @@ class AuthController extends Controller
             'phone'        => $data['phone'] ?? null,
             'status'       => 'active',
         ]);
+        $user->syncRoles($data['role']);
 
         // If employee role, create employee profile
-        if ($data['role'] === 'employee' && isset($data['franchise_id'])) {
+        if ($data['role'] === User::ROLE_EMPLOYEE && isset($data['franchise_id'])) {
             Employee::create([
                 'user_id'      => $user->id,
                 'franchise_id' => $data['franchise_id'],
@@ -157,6 +174,7 @@ class AuthController extends Controller
             'name'         => $user->name,
             'email'        => $user->email,
             'role'         => $user->role,
+            'permissions'  => $user->getAllPermissions()->pluck('name'),
             'phone'        => $user->phone,
             'status'       => $user->status,
             'franchise_id' => $user->franchise_id,

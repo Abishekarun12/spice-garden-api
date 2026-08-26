@@ -45,6 +45,8 @@ class AttendanceController extends Controller
 
     public function mark(Request $request)
     {
+        $user = $request->user();
+
         $data = $request->validate([
             'employee_id'  => 'required|exists:employees,id',
             'date'         => 'required|date',
@@ -53,12 +55,40 @@ class AttendanceController extends Controller
             'check_out'    => 'nullable|date_format:H:i',
         ]);
 
+        // An employee can only mark their own attendance, not anyone else's.
+        if ($user->isEmployee() && (int) $data['employee_id'] !== (int) $user->employee?->id) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        $employee = Employee::findOrFail($data['employee_id']);
+
+        // Managers/admins can only mark attendance within their own franchise.
+        if (!$user->isSuperAdmin() && $employee->franchise_id != $user->franchise_id) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
         $attendance = Attendance::updateOrCreate(
             ['employee_id' => $data['employee_id'], 'date' => $data['date']],
-            [...$data, 'franchise_id' => Employee::find($data['employee_id'])->franchise_id]
+            [...$data, 'franchise_id' => $employee->franchise_id]
         );
 
         return response()->json($attendance);
+    }
+
+    public function today()
+    {
+        $user = auth()->user();
+
+        $query = Attendance::with(['employee.user', 'franchise'])
+            ->whereDate('date', today());
+
+        if ($user->isEmployee()) {
+            $query->where('employee_id', $user->employee->id);
+        } elseif (!$user->isSuperAdmin()) {
+            $query->where('franchise_id', $user->franchise_id);
+        }
+
+        return response()->json($query->get());
     }
 
     public function monthlySummary($employeeId, $month, $year)

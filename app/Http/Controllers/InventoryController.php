@@ -33,14 +33,30 @@ class InventoryController extends Controller
         return response()->json($items);
     }
 
+    public function show($id)
+    {
+        $user = auth()->user();
+        $item = InventoryItem::with('franchise')->findOrFail($id);
+
+        if (!$user->isSuperAdmin() && $item->franchise_id != $user->franchise_id) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        return response()->json([
+            ...$item->toArray(),
+            'is_low_stock'  => $item->current_stock < $item->min_stock_level,
+            'total_value'   => round($item->current_stock * $item->unit_cost, 2),
+            'stock_percent' => min(100, round(($item->current_stock / ($item->min_stock_level * 3)) * 100)),
+        ]);
+    }
+
     public function store(Request $request)
     {
         $user = auth()->user();
 
         $data = $request->validate([
             'name'            => 'required|string|max:255',
-            'sku'             => 'sometimes|string|max:100|unique:inventory_items,sku',
-            'category'        => 'nullable|string|max:100',
+            'category'        => 'required|string|max:100',
             'unit'            => 'required|string|max:50',
             'current_stock'   => 'required|numeric|min:0',
             'min_stock_level' => 'required|numeric|min:0',
@@ -90,8 +106,7 @@ class InventoryController extends Controller
 
         $data = $request->validate([
             'name'            => 'sometimes|string|max:255',
-            'sku'             => 'sometimes|string|max:100|unique:inventory_items,sku,' . $id,
-            'category'        => 'nullable|string|max:100',
+            'category'        => 'sometimes|string|max:100',
             'unit'            => 'sometimes|string|max:50',
             'min_stock_level' => 'sometimes|numeric|min:0',
             'unit_cost'       => 'sometimes|numeric|min:0',
@@ -155,5 +170,39 @@ class InventoryController extends Controller
         }
 
         return response()->json($query->with('franchise')->get());
+    }
+
+    public function stockHistory($id)
+    {
+        $user = auth()->user();
+        $item = InventoryItem::findOrFail($id);
+
+        if (!$user->isSuperAdmin() && $item->franchise_id != $user->franchise_id) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        $movements = $item->stockMovements()
+            ->with('recordedBy')
+            ->latest()
+            ->get();
+
+        return response()->json([
+            'item'      => $item,
+            'movements' => $movements,
+        ]);
+    }
+
+    public function destroy($id)
+    {
+        $user = auth()->user();
+        $item = InventoryItem::findOrFail($id);
+
+        if (!$user->isSuperAdmin() && $item->franchise_id != $user->franchise_id) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        $item->delete();
+
+        return response()->json(['message' => 'Inventory item deleted successfully']);
     }
 }

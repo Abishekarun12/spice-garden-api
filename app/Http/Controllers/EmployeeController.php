@@ -19,7 +19,7 @@ class EmployeeController extends Controller
         $query = Employee::query()
             ->with(['user', 'franchise'])
             ->when(
-                method_exists($user, 'isFranchiseManager') && ($user->isFranchiseManager() || $user->isManager()),
+                !$user->isSuperAdmin(),
                 fn($q) => $q->where('franchise_id', $user->franchise_id)
             );
 
@@ -78,6 +78,8 @@ class EmployeeController extends Controller
 
     public function store(Request $request)
     {
+        $user = $request->user();
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
@@ -95,17 +97,25 @@ class EmployeeController extends Controller
             'address' => ['nullable', 'string'],
         ]);
 
+        // Non-super-admins can only add employees to their own franchise.
+        if (!$user->isSuperAdmin()) {
+            $validated['franchise_id'] = $user->franchise_id;
+        }
+
         $employee = DB::transaction(function () use ($validated) {
-            $user = User::create([
+            $newUser = User::create([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'password' => Hash::make($validated['password']),
                 'phone' => $validated['phone'] ?? null,
                 'franchise_id' => $validated['franchise_id'],
+                'role' => User::ROLE_EMPLOYEE,
+                'status' => 'active',
             ]);
+            $newUser->assignRole(User::ROLE_EMPLOYEE);
 
             return Employee::create([
-                'user_id' => $user->id,
+                'user_id' => $newUser->id,
                 'franchise_id' => $validated['franchise_id'],
                 'designation' => $validated['designation'],
                 'salary' => $validated['salary'],
@@ -139,10 +149,15 @@ class EmployeeController extends Controller
         ], 201);
     }
 
-    public function show($id)
+    public function show(Request $request, $id)
     {
         $employee = Employee::with(['user', 'franchise', 'attendances', 'salaryDisbursements'])
             ->findOrFail($id);
+
+        $actor = $request->user();
+        if (!$actor->isSuperAdmin() && $employee->franchise_id != $actor->franchise_id) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
 
         return response()->json([
             'data' => [
@@ -170,7 +185,12 @@ class EmployeeController extends Controller
 
     public function update(Request $request, $id)
     {
+        $actor    = $request->user();
         $employee = Employee::with('user')->findOrFail($id);
+
+        if (!$actor->isSuperAdmin() && $employee->franchise_id != $actor->franchise_id) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
 
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:255'],
@@ -194,6 +214,11 @@ class EmployeeController extends Controller
             'emergency_contact' => ['nullable', 'string', 'max:50'],
             'address' => ['nullable', 'string'],
         ]);
+
+        // Non-super-admins can't move an employee to a different franchise.
+        if (!$actor->isSuperAdmin() && array_key_exists('franchise_id', $validated)) {
+            $validated['franchise_id'] = $employee->franchise_id;
+        }
 
         DB::transaction(function () use ($employee, $validated) {
             $userData = [];
@@ -260,9 +285,14 @@ class EmployeeController extends Controller
         ]);
     }
 
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
         $employee = Employee::with('user')->findOrFail($id);
+
+        $actor = $request->user();
+        if (!$actor->isSuperAdmin() && $employee->franchise_id != $actor->franchise_id) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
 
         DB::transaction(function () use ($employee) {
             $employee->delete();
@@ -273,9 +303,14 @@ class EmployeeController extends Controller
         ]);
     }
 
-    public function activate($id)
+    public function activate(Request $request, $id)
     {
         $employee = Employee::findOrFail($id);
+
+        $actor = $request->user();
+        if (!$actor->isSuperAdmin() && $employee->franchise_id != $actor->franchise_id) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
 
         $employee->update([
             'status' => 'active',
@@ -290,6 +325,11 @@ class EmployeeController extends Controller
     public function deactivate(Request $request, $id)
     {
         $employee = Employee::findOrFail($id);
+
+        $actor = $request->user();
+        if (!$actor->isSuperAdmin() && $employee->franchise_id != $actor->franchise_id) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
 
         $validated = $request->validate([
             'status' => ['nullable', Rule::in(['on_leave', 'terminated'])],
